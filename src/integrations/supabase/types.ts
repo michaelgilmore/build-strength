@@ -72,6 +72,7 @@ export type Database = {
           starting_weight: number
           updated_at: string
           user_id: string
+          video_url: string | null
           weight_increment: number
           workout_type: string
         }
@@ -99,6 +100,7 @@ export type Database = {
           starting_weight?: number
           updated_at?: string
           user_id: string
+          video_url?: string | null
           weight_increment?: number
           workout_type?: string
         }
@@ -125,6 +127,7 @@ export type Database = {
           starting_weight?: number
           updated_at?: string
           user_id?: string
+          video_url?: string | null
           weight_increment?: number
           workout_type?: string
         }

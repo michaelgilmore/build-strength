@@ -12,6 +12,7 @@ import { useTrainingSettings } from '@/hooks/useTrainingSettings';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EQUIPMENT_TYPES, maxLoadFor } from '@/lib/progression';
+import { normalizeVideoUrl } from '@/lib/videoLink';
 
 interface ExerciseFormData {
   name: string;
@@ -30,6 +31,7 @@ interface ExerciseFormData {
   notes: string | null;
   angle_note: string | null;
   form_cues: string[];
+  video_url: string | null;
 }
 
 interface ExerciseFormProps {
@@ -49,6 +51,7 @@ export default function ExerciseForm({
   const { equipment: gear } = useTrainingSettings();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [videoError, setVideoError] = useState('');
   
   // Form stores weights in user's preferred unit for display
   const [formData, setFormData] = useState<ExerciseFormData>({
@@ -77,6 +80,7 @@ export default function ExerciseForm({
     notes: initialData?.notes ?? '',
     angle_note: initialData?.angle_note ?? '',
     form_cues: [initialData?.form_cues?.[0] ?? '', initialData?.form_cues?.[1] ?? ''],
+    video_url: initialData?.video_url ?? '',
   });
 
   const filteredExercises = DEFAULT_EXERCISES.filter((ex) => {
@@ -98,6 +102,11 @@ export default function ExerciseForm({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim()) return;
+    const videoUrl = normalizeVideoUrl(formData.video_url);
+    if (formData.video_url?.trim() && !videoUrl) {
+      setVideoError('Enter a valid video link starting with https:// or http://.');
+      return;
+    }
     
     // Convert weights from user's unit to lbs for storage
     onSubmit({
@@ -110,6 +119,7 @@ export default function ExerciseForm({
       notes: formData.notes?.trim() || null,
       angle_note: formData.angle_note?.trim() || null,
       form_cues: formData.form_cues.map((c) => c.trim()).filter(Boolean),
+      video_url: videoUrl,
     });
   };
 
@@ -197,6 +207,27 @@ export default function ExerciseForm({
           </div>
 
           {/* Weight Settings */}
+          <div className="space-y-2">
+            <Label htmlFor="exercise-video-url">Exercise video link</Label>
+            <Input
+              id="exercise-video-url"
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={formData.video_url ?? ''}
+              onChange={(e) => {
+                setFormData((prev) => ({ ...prev, video_url: e.target.value }));
+                setVideoError('');
+              }}
+              aria-invalid={Boolean(videoError)}
+              aria-describedby={videoError ? 'exercise-video-error' : 'exercise-video-help'}
+            />
+            <p id="exercise-video-help" className="text-sm text-muted-foreground">Optional: add a video showing how to do this exercise.</p>
+            {videoError && <p id="exercise-video-error" role="alert" className="text-sm text-destructive">{videoError}</p>}
+            {normalizeVideoUrl(formData.video_url) && (
+              <a href={normalizeVideoUrl(formData.video_url)!} target="_blank" rel="noopener noreferrer" className="inline-block text-sm text-primary underline">Watch exercise video</a>
+            )}
+          </div>
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Starting Weight ({unit})</Label>

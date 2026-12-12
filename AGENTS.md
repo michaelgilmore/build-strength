@@ -8,3 +8,4 @@
 - The same lift with a different set/rep scheme on another day is a separate exercise row. Why: sets and rep range are stored per exercise, not per routine day.
 - Per-user planner settings (equipment, protein, height, program start) are one row in `training_settings`, read through `useTrainingSettings`. Why: single source for deload week and equipment limits.
 - Tests run with `bunx vitest run` (Vitest 3, pinned for Vite 5).
+- Exercise demonstration links are optional `exercises.video_url` values; validate with `src/lib/videoLink.ts` before saving or opening. Why: allow external web links without executable schemes.

@@ -1,0 +1,1 @@
+ALTER TABLE public.exercises ADD COLUMN IF NOT EXISTS video_url text; COMMENT ON COLUMN public.exercises.video_url IS 'Optional external exercise demonstration video URL.';

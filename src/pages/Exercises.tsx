@@ -28,6 +28,7 @@ interface Exercise {
   notes: string | null;
   angle_note: string | null;
   form_cues: string[];
+  video_url: string | null;
 }
 
 export default function Exercises() {
@@ -85,6 +86,7 @@ export default function Exercises() {
       notes: data.notes,
       angle_note: data.angle_note,
       form_cues: data.form_cues,
+      video_url: data.video_url,
     });
 
     if (error) {
@@ -125,6 +127,7 @@ export default function Exercises() {
         notes: data.notes,
         angle_note: data.angle_note,
         form_cues: data.form_cues,
+        video_url: data.video_url,
       })
       .eq('id', editingExercise.id);
 
@@ -245,6 +248,7 @@ export default function Exercises() {
               notes: editingExercise.notes,
               angle_note: editingExercise.angle_note,
               form_cues: editingExercise.form_cues,
+              video_url: editingExercise.video_url,
             }}
             onSubmit={handleEditExercise}
             onCancel={() => setEditingExercise(null)}
