@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion';
-import { Trash2, Edit, Timer, Hand } from 'lucide-react';
+import { Trash2, Edit, Timer, Hand, Video } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useWeightUnit } from '@/hooks/useWeightUnit';
+import { normalizeVideoUrl } from '@/lib/videoLink';
 
 interface Exercise {
   id: string;
@@ -14,6 +15,7 @@ interface Exercise {
   workout_type: string;
   duration_seconds: number;
   rest_seconds: number;
+  video_url?: string | null;
 }
 
 interface ExerciseCardProps {
@@ -34,6 +36,7 @@ export default function ExerciseCard({
   onSelect,
 }: ExerciseCardProps) {
   const { formatWeight } = useWeightUnit();
+  const videoUrl = normalizeVideoUrl(exercise.video_url);
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -69,6 +72,19 @@ export default function ExerciseCard({
               )}
             </div>
           </div>
+          {videoUrl && (
+            <a
+              href={videoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Watch ${exercise.name} video (opens in a new tab)`}
+              onClick={(event) => event.stopPropagation()}
+              className="inline-flex min-h-11 items-center gap-2 mt-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+            >
+              <Video className="w-4 h-4" aria-hidden="true" />
+              Watch video
+            </a>
+          )}
         </div>
         
         {(onEdit || onDelete) && (
