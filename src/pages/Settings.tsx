@@ -13,6 +13,7 @@ import { useWorkoutMusic } from '@/hooks/useWorkoutMusic';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import EquipmentCard from '@/components/EquipmentCard';
 
 export default function Settings() {
   const { unit, setUnit } = useWeightUnit();
@@ -288,6 +289,8 @@ export default function Settings() {
               />
             </div>
           </div>
+
+          {user && <EquipmentCard />}
 
           {user && (
             <div className="card-intense p-4">

@@ -20,6 +20,14 @@ interface Exercise {
   workout_type: string;
   duration_seconds: number;
   rest_seconds: number;
+  equipment: string | null;
+  max_load: number | null;
+  rep_min: number;
+  rep_max: number;
+  is_compound: boolean;
+  notes: string | null;
+  angle_note: string | null;
+  form_cues: string[];
 }
 
 export default function Exercises() {
@@ -68,6 +76,15 @@ export default function Exercises() {
       workout_type: data.workout_type,
       duration_seconds: data.duration_seconds,
       rest_seconds: data.rest_seconds,
+      reps: data.rep_min,
+      equipment: data.equipment,
+      max_load: data.max_load,
+      rep_min: data.rep_min,
+      rep_max: data.rep_max,
+      is_compound: data.is_compound,
+      notes: data.notes,
+      angle_note: data.angle_note,
+      form_cues: data.form_cues,
     });
 
     if (error) {
@@ -100,6 +117,14 @@ export default function Exercises() {
         workout_type: data.workout_type,
         duration_seconds: data.duration_seconds,
         rest_seconds: data.rest_seconds,
+        equipment: data.equipment,
+        max_load: data.max_load,
+        rep_min: data.rep_min,
+        rep_max: data.rep_max,
+        is_compound: data.is_compound,
+        notes: data.notes,
+        angle_note: data.angle_note,
+        form_cues: data.form_cues,
       })
       .eq('id', editingExercise.id);
 
@@ -183,7 +208,7 @@ export default function Exercises() {
                 <ExerciseCard
                   key={exercise.id}
                   exercise={exercise}
-                  onEdit={(ex) => setEditingExercise(ex)}
+                  onEdit={(ex) => setEditingExercise(ex as Exercise)}
                   onDelete={handleDeleteExercise}
                 />
               ))}
@@ -212,6 +237,14 @@ export default function Exercises() {
               workout_type: editingExercise.workout_type as 'timed' | 'manual',
               duration_seconds: editingExercise.duration_seconds,
               rest_seconds: editingExercise.rest_seconds,
+              equipment: editingExercise.equipment,
+              max_load: editingExercise.max_load,
+              rep_min: editingExercise.rep_min,
+              rep_max: editingExercise.rep_max,
+              is_compound: editingExercise.is_compound,
+              notes: editingExercise.notes,
+              angle_note: editingExercise.angle_note,
+              form_cues: editingExercise.form_cues,
             }}
             onSubmit={handleEditExercise}
             onCancel={() => setEditingExercise(null)}

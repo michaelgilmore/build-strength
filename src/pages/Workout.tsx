@@ -24,6 +24,10 @@ import { useWorkoutMusic } from '@/hooks/useWorkoutMusic';
 import { supabase } from '@/integrations/supabase/client';
 import { DAYS_OF_WEEK } from '@/lib/exercises';
 import { cn } from '@/lib/utils';
+import { useTrainingSettings } from '@/hooks/useTrainingSettings';
+import { buildPlan, type ExercisePlan } from '@/lib/todayPlan';
+import { techniqueInfo } from '@/lib/progression';
+import { dayLabel, PROGRAM_NAME } from '@/lib/program';
 
 interface Routine {
   id: string;
@@ -60,6 +64,9 @@ export default function Workout() {
   const weightInputRef = useRef<HTMLInputElement | null>(null);
   const repsInputRef = useRef<HTMLInputElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [plan, setPlan] = useState<Record<string, ExercisePlan>>({});
+  const [rir, setRir] = useState<number | null>(null);
+  const { equipment, deload, week, loading: settingsLoading } = useTrainingSettings();
   
   const { user } = useAuth();
   const { toast } = useToast();
@@ -158,7 +165,7 @@ export default function Workout() {
   }, [user]);
 
   const fetchActiveRoutine = useCallback(async () => {
-    if (!user) return;
+    if (!user || settingsLoading) return;
 
     const { data: routine } = await supabase
       .from('routines')
@@ -178,7 +185,10 @@ export default function Workout() {
         .order('exercise_order');
 
       if (days && days.length > 0) {
-        const mappedExercises = days.map((d: any) => ({ ...d, exercise: d.exercises }));
+        const withExercise = days.filter((d: any) => d.exercises);
+        const built = await buildPlan(user.id, withExercise.map((d: any) => d.exercises), equipment, deload);
+        setPlan((prev) => ({ ...prev, ...built.plan }));
+        const mappedExercises = withExercise.map((d: any, i: number) => ({ ...d, exercise: built.exercises[i] }));
         
         // Only update exercises if not already in an active workout
         if (!workoutStarted) {
@@ -209,7 +219,7 @@ export default function Workout() {
     }
 
     setLoading(false);
-  }, [user, today, checkIfWorkoutCompletedToday, workoutStarted, setTodaysExercises, setTodaysAudioUrl]);
+  }, [user, today, checkIfWorkoutCompletedToday, workoutStarted, setTodaysExercises, setTodaysAudioUrl, equipment, deload, settingsLoading]);
 
   useEffect(() => {
     fetchActiveRoutine();
@@ -232,29 +242,26 @@ export default function Workout() {
     fetchAllExercises();
   }, [fetchAllExercises]);
 
-  // Fetch last reps for current exercise when it changes
-  const fetchLastReps = useCallback(async () => {
-    if (!user || !currentExercise) return;
-    
-    const { data: lastLog } = await supabase
-      .from('workout_logs')
-      .select('reps')
-      .eq('user_id', user.id)
-      .eq('exercise_id', currentExercise.id)
-      .order('completed_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    
-    if (lastLog?.reps) {
-      setCurrentReps(lastLog.reps);
-    } else {
-      setCurrentReps(currentExercise.reps);
-    }
-  }, [user, currentExercise, setCurrentReps]);
-
+  // Set the suggested reps for the current exercise; build its plan if it is not in today's list
+  const currentId = currentExercise?.id;
+  const currentPlan: ExercisePlan | undefined = currentId ? plan[currentId] : undefined;
   useEffect(() => {
-    fetchLastReps();
-  }, [fetchLastReps]);
+    if (!user || !currentExercise || settingsLoading) return;
+    if (currentPlan) {
+      setCurrentReps(currentPlan.suggestion.reps);
+      return;
+    }
+    let cancelled = false;
+    buildPlan(user.id, [currentExercise], equipment, deload).then((built) => {
+      if (cancelled) return;
+      setPlan((prev) => ({ ...prev, ...built.plan }));
+      setExtraExerciseMode((prev) =>
+        prev?.tempExercise?.id === built.exercises[0].id ? { ...prev, tempExercise: built.exercises[0] } : prev,
+      );
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, currentId, currentPlan, settingsLoading]);
 
   // Pause/resume audio when musicEnabled changes
   useEffect(() => {
@@ -370,7 +377,10 @@ export default function Workout() {
       workout_type: currentExercise.workout_type,
       difficulty_feedback: feedback || 'neutral',
       reps: currentReps,
+      rir,
+      technique: currentExercise.active_technique ?? null,
     });
+    setRir(null);
 
     if (error) {
       console.error('Failed to log workout:', error);
@@ -433,12 +443,14 @@ export default function Workout() {
     // Normal progression: Move to next set or exercise
     if (currentSet < currentExercise.sets) {
       setCurrentSet(currentSet + 1);
-      setIsResting(true, currentExercise.rest_seconds);
+      setIsWorkoutActive(false);
+      if (currentExercise.rest_seconds > 0) setIsResting(true, currentExercise.rest_seconds);
     } else {
       if (currentExerciseIndex < todaysExercises.length - 1) {
         setCurrentExerciseIndex(currentExerciseIndex + 1);
         setCurrentSet(1);
         setIsWorkoutActive(false);
+        if (currentExercise.rest_seconds > 0) setIsResting(true, currentExercise.rest_seconds);
         toast({ title: 'Next Exercise', description: todaysExercises[currentExerciseIndex + 1].exercise.name });
       } else {
         setIsWorkoutActive(false);
@@ -451,6 +463,19 @@ export default function Workout() {
       }
     }
   };
+
+  const lastText = (p: ExercisePlan) =>
+    p.last.map((l) => `${convertWeight(l.weight)}×${l.reps}${l.rir !== null ? ` @${l.rir}` : ''}`).join(', ');
+  const lastDateText = (p: ExercisePlan) =>
+    p.lastDate ? `${Number(p.lastDate.slice(5, 7))}/${Number(p.lastDate.slice(8, 10))}` : '';
+  const deloadBanner = deload ? (
+    <div role="status" className="rounded-lg border border-primary/40 bg-primary/10 p-3 text-sm text-foreground text-left">
+      <span className="font-semibold text-primary">Deload week (week {week}).</span> Half the sets, and stop 3–4 reps short of failure.
+    </div>
+  ) : null;
+  const currentDay = extraExerciseMode?.tempExercise ? null : (todaysExercises[currentExerciseIndex] as any);
+  const activeTechnique = techniqueInfo(currentExercise?.active_technique);
+  const programLabel = activeRoutine?.name === PROGRAM_NAME ? dayLabel(today) : null;
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -734,9 +759,11 @@ export default function Workout() {
                 {isViewingOtherDay && <span className="text-base text-muted-foreground ml-2">(preview)</span>}
               </h2>
               <p className="text-lg text-muted-foreground">
-                {todaysExercises.length} exercise{todaysExercises.length !== 1 ? 's' : ''} • {activeRoutine?.name}
+                {programLabel ? `${programLabel} • ` : ''}{todaysExercises.length} exercise{todaysExercises.length !== 1 ? 's' : ''} • {activeRoutine?.name}
               </p>
             </div>
+
+            {deloadBanner}
 
             <div className="max-w-xs mx-auto">
               <label className="text-xs text-muted-foreground mb-1 block text-left">Workout day</label>
@@ -770,7 +797,7 @@ export default function Workout() {
                         });
                         setCurrentExerciseIndex(idx);
                         setCurrentSet(isPartial ? resumePoint!.setNumber : 1);
-                        setCurrentReps(day.exercise.reps);
+                        setCurrentReps(plan[day.exercise.id]?.suggestion.reps ?? day.exercise.reps);
                         setWorkoutStarted(true);
                         activateWorkout();
                       }
@@ -787,8 +814,21 @@ export default function Workout() {
                     )}>
                       {isCompleted ? <Check className="w-4 h-4" /> : idx + 1}
                     </span>
-                    <span className="font-medium">{day.exercise.name}</span>
-                    <span className="text-sm text-muted-foreground ml-auto">
+                    <span className="flex-1 min-w-0">
+                      <span className="font-medium block">
+                        {day.exercise.name}
+                        {(day as any).superset_group && <span className="ml-2 text-xs text-primary">Superset {(day as any).superset_group}</span>}
+                        {(day as any).circuit && <span className="ml-2 text-xs text-primary">{(day as any).circuit}</span>}
+                      </span>
+                      {plan[day.exercise.id] && (
+                        <span className="text-xs text-muted-foreground block">
+                          {plan[day.exercise.id].last.length > 0
+                            ? `Last ${lastDateText(plan[day.exercise.id])}: ${lastText(plan[day.exercise.id])}`
+                            : 'No earlier session'}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-sm text-muted-foreground ml-auto text-right shrink-0">
                       {isPartial && (
                         <span className="text-primary mr-2">
                           {resumePoint!.setNumber - 1}/{day.exercise.sets} done
@@ -796,7 +836,9 @@ export default function Workout() {
                       )}
                       {!isCompleted && !isPartial && (
                         <>
-                          {formatWeight(day.exercise.current_weight)} × {day.exercise.reps} reps × {day.exercise.sets} sets
+                          {day.exercise.workout_type === 'timed'
+                            ? `${day.exercise.sets} × ${formatTime(day.exercise.duration_seconds)}`
+                            : `Target ${formatWeight(day.exercise.current_weight)} × ${plan[day.exercise.id]?.suggestion.reps ?? day.exercise.reps} · ${day.exercise.sets} sets`}
                         </>
                       )}
                       {isCompleted && <span className="text-success">Complete</span>}
@@ -859,6 +901,8 @@ export default function Workout() {
             {DAYS_OF_WEEK[today]}
           </span>
         </div>
+
+        {deloadBanner && <div className="mb-4">{deloadBanner}</div>}
 
         <div className="h-1 bg-secondary rounded-full mb-8 overflow-hidden">
           <motion.div
@@ -1014,6 +1058,38 @@ export default function Workout() {
                     <span>Set {currentSet} of {currentExercise?.sets}</span>
                   </div>
 
+                  {/* Target and last session */}
+                  {currentExercise && (
+                    <div className="text-sm space-y-1 max-w-sm" data-testid="set-target">
+                      {(currentDay?.superset_group || currentDay?.circuit) && (
+                        <p className="text-primary">
+                          {currentDay.superset_group
+                            ? `Superset ${currentDay.superset_group}: go straight to its partner, rest after the pair`
+                            : `${currentDay.circuit} circuit`}
+                        </p>
+                      )}
+                      {currentPlan && currentExercise.workout_type !== 'timed' && (
+                        <p className="text-foreground">
+                          Target: {formatWeight(currentPlan.suggestion.weight)} × {currentPlan.suggestion.repMin === currentPlan.suggestion.repMax
+                            ? currentPlan.suggestion.repMax
+                            : `${currentPlan.suggestion.repMin}–${currentPlan.suggestion.repMax}`} reps, {currentPlan.suggestion.rirTarget} in reserve
+                        </p>
+                      )}
+                      {activeTechnique && (
+                        <p className="text-primary">{activeTechnique.label}: {activeTechnique.how}</p>
+                      )}
+                      {currentPlan && <p>{currentPlan.suggestion.reason}</p>}
+                      {currentPlan && (
+                        <p>
+                          {currentPlan.last.length > 0
+                            ? `Last session (${lastDateText(currentPlan)}): ${lastText(currentPlan)}`
+                            : 'No earlier session logged'}
+                        </p>
+                      )}
+                      {currentExercise.notes && <p className="italic">{currentExercise.notes}</p>}
+                    </div>
+                  )}
+
                   {/* Journal Button */}
                   <WorkoutJournal showButton />
 
@@ -1052,10 +1128,30 @@ export default function Workout() {
         {/* Controls */}
         {!isResting && (
           <div className="space-y-4">
-            {/* Main Action Button */}
-            {currentExercise?.workout_type === 'timed' ? (
+            <div>
+              <p className="text-sm text-muted-foreground text-center mb-2">Reps in reserve</p>
+              <div className="grid grid-cols-5 gap-2" role="group" aria-label="Reps in reserve">
+                {[0, 1, 2, 3, 4].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={rir === n}
+                    aria-label={`${n} in reserve`}
+                    onClick={() => setRir(n)}
+                    className={cn(
+                      'h-12 rounded-lg text-lg font-bold transition-colors',
+                      rir === n ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {currentExercise?.workout_type === 'timed' && (
               <Button
-                variant="fire"
+                variant="outline"
                 size="xl"
                 className={cn('w-full', isWorkoutActive && 'animate-pulse-glow')}
                 onClick={isWorkoutActive ? pauseWorkout : startWorkout}
@@ -1068,22 +1164,25 @@ export default function Workout() {
                 ) : (
                   <>
                     <Play className="w-6 h-6" />
-                    Start Set
+                    Start Timer
                   </>
                 )}
               </Button>
-            ) : (
-              <Button
-                variant="fire"
-                size="xl"
-                className="w-full"
-                onClick={() => handleSetComplete('neutral')}
-              >
-                <Check className="w-6 h-6" />
-                Complete Set
-              </Button>
             )}
 
+            <Button
+              variant="fire"
+              size="xl"
+              className="w-full"
+              disabled={currentExercise?.workout_type !== 'timed' && rir === null}
+              onClick={() => handleSetComplete('neutral')}
+            >
+              <Check className="w-6 h-6" />
+              Save Set
+            </Button>
+            {currentExercise?.workout_type !== 'timed' && rir === null && (
+              <p className="text-xs text-muted-foreground text-center">Pick your reps in reserve to save the set.</p>
+            )}
           </div>
         )}
 

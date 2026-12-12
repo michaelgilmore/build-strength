@@ -12,6 +12,9 @@ interface Exercise {
   rest_seconds: number;
   reps: number;
   muscles?: string[];
+  notes?: string | null;
+  active_technique?: string | null;
+  [key: string]: unknown;
 }
 
 interface RoutineDay {

@@ -1,4 +1,5 @@
-import { Dumbbell, LogOut, Settings } from "lucide-react";
+import { Dumbbell, LogOut, Settings, LayoutGrid, Ruler, Utensils, BookOpen } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
@@ -21,6 +22,18 @@ export default function Header({ title = "Muscle Forge" }: HeaderProps) {
           <h1 className="text-xl font-display text-gradient-fire">{title}</h1>
         </div>
         <div className="flex items-center gap-1">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="More pages" className="text-muted-foreground hover:text-foreground">
+                <LayoutGrid className="w-5 h-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => navigate('/body')}><Ruler className="w-4 h-4 mr-2" />Body</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/nutrition')}><Utensils className="w-4 h-4 mr-2" />Nutrition</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate('/learn')}><BookOpen className="w-4 h-4 mr-2" />Learn</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="ghost" size="icon" onClick={() => navigate('/settings')} className="text-muted-foreground hover:text-foreground">
             <Settings className="w-5 h-5" />
           </Button>

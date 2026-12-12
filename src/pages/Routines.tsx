@@ -14,6 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { DAYS_OF_WEEK } from '@/lib/exercises';
 import { cn } from '@/lib/utils';
+import { useTrainingSettings } from '@/hooks/useTrainingSettings';
+import { installProgram, PROGRAM_NAME } from '@/lib/program';
 
 interface Exercise {
   id: string;
@@ -38,6 +40,8 @@ interface RoutineDay {
   exercise_id: string;
   exercise?: Exercise;
   audio_url?: string | null;
+  superset_group?: string | null;
+  circuit?: string | null;
 }
 
 function SortableExerciseItem({ 
@@ -70,8 +74,10 @@ function SortableExerciseItem({
       </button>
       <div className="flex-1">
         <span className="font-medium">{item.exercise?.name || 'Unknown'}</span>
+        {item.superset_group && <span className="text-xs text-primary ml-2">Superset {item.superset_group}</span>}
+        {item.circuit && <span className="text-xs text-primary ml-2">{item.circuit}</span>}
         <span className="text-sm text-muted-foreground ml-2">
-          {item.exercise?.current_weight}kg × {item.exercise?.sets} sets
+          {item.exercise?.current_weight} lbs × {item.exercise?.sets} sets
         </span>
       </div>
       <Button variant="ghost" size="icon" onClick={onRemove} className="text-muted-foreground hover:text-destructive">
@@ -97,6 +103,26 @@ export default function Routines() {
 
   const { user } = useAuth();
   const { toast } = useToast();
+  const { equipment } = useTrainingSettings();
+  const [installing, setInstalling] = useState(false);
+
+  const addGarageProgram = async () => {
+    if (!user) return;
+    setInstalling(true);
+    try {
+      const { created, reused } = await installProgram(user.id, equipment);
+      await fetchRoutines();
+      await fetchExercises();
+      toast({
+        title: 'Garage Program added',
+        description: `It is now your active routine. ${created} exercises added, ${reused} of yours updated.`,
+      });
+    } catch (e: any) {
+      toast({ title: 'Could not add the program', description: e?.message, variant: 'destructive' });
+    } finally {
+      setInstalling(false);
+    }
+  };
 
   const fetchRoutines = async () => {
     if (!user) return;
@@ -413,6 +439,12 @@ export default function Routines() {
                 </motion.div>
               )}
             </AnimatePresence>
+
+            {user && !routines.some((r) => r.user_id === user.id && r.name === PROGRAM_NAME) && (
+              <Button variant="outline" className="w-full mb-4" onClick={addGarageProgram} disabled={installing}>
+                {installing ? 'Adding...' : 'Add the Garage Program (6 days + recovery)'}
+              </Button>
+            )}
 
             {/* Routine Cards */}
             <div className="space-y-2 mb-6">

@@ -16,6 +16,9 @@ import Analytics from "./pages/Analytics";
 import WorkoutLog from "./pages/WorkoutLog";
 import Settings from "./pages/Settings";
 import Admin from "./pages/Admin";
+import Body from "./pages/Body";
+import Nutrition from "./pages/Nutrition";
+import Learn from "./pages/Learn";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +43,9 @@ const App = () => (
                   <Route path="/workout-log" element={<WorkoutLog />} />
                   <Route path="/settings" element={<Settings />} />
                   <Route path="/admin" element={<Admin />} />
+                  <Route path="/body" element={<Body />} />
+                  <Route path="/nutrition" element={<Nutrition />} />
+                  <Route path="/learn" element={<Learn />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </BrowserRouter>

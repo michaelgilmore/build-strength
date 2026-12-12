@@ -14,15 +14,58 @@ export type Database = {
   }
   public: {
     Tables: {
+      body_measurements: {
+        Row: {
+          arm_in: number | null
+          body_weight_lbs: number | null
+          created_at: string
+          id: string
+          measured_on: string
+          updated_at: string
+          user_id: string
+          waist_in: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          arm_in?: number | null
+          body_weight_lbs?: number | null
+          created_at?: string
+          id?: string
+          measured_on?: string
+          updated_at?: string
+          user_id: string
+          waist_in?: number | null
+        }
+        Update: {
+          arm_in?: number | null
+          body_weight_lbs?: number | null
+          created_at?: string
+          id?: string
+          measured_on?: string
+          updated_at?: string
+          user_id?: string
+          waist_in?: number | null
+        }
+        Relationships: []
+      }
       exercises: {
         Row: {
+          active_technique: string | null
+          angle_note: string | null
           created_at: string
           current_weight: number
           duration_seconds: number | null
+          equipment: string | null
+          form_cues: string[]
           id: string
           image_url: string | null
+          is_compound: boolean
+          max_load: number | null
           muscles: string[] | null
           name: string
+          notes: string | null
+          rep_max: number
+          rep_min: number
           reps: number
           rest_seconds: number | null
           sets: number
@@ -34,13 +77,22 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active_technique?: string | null
+          angle_note?: string | null
           created_at?: string
           current_weight?: number
           duration_seconds?: number | null
+          equipment?: string | null
+          form_cues?: string[]
           id?: string
           image_url?: string | null
+          is_compound?: boolean
+          max_load?: number | null
           muscles?: string[] | null
           name: string
+          notes?: string | null
+          rep_max?: number
+          rep_min?: number
           reps?: number
           rest_seconds?: number | null
           sets?: number
@@ -51,13 +103,22 @@ export type Database = {
           workout_type?: string
         }
         Update: {
+          active_technique?: string | null
+          angle_note?: string | null
           created_at?: string
           current_weight?: number
           duration_seconds?: number | null
+          equipment?: string | null
+          form_cues?: string[]
           id?: string
           image_url?: string | null
+          is_compound?: boolean
+          max_load?: number | null
           muscles?: string[] | null
           name?: string
+          notes?: string | null
+          rep_max?: number
+          rep_min?: number
           reps?: number
           rest_seconds?: number | null
           sets?: number
@@ -66,6 +127,37 @@ export type Database = {
           user_id?: string
           weight_increment?: number
           workout_type?: string
+        }
+        Relationships: []
+      }
+      nutrition_days: {
+        Row: {
+          created_at: string
+          creatine_taken: boolean
+          entry_date: string
+          id: string
+          protein_meals: number[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          creatine_taken?: boolean
+          entry_date?: string
+          id?: string
+          protein_meals?: number[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          creatine_taken?: boolean
+          entry_date?: string
+          id?: string
+          protein_meals?: number[]
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -103,31 +195,37 @@ export type Database = {
       routine_days: {
         Row: {
           audio_url: string | null
+          circuit: string | null
           created_at: string
           day_of_week: number
           exercise_id: string
           exercise_order: number
           id: string
           routine_id: string
+          superset_group: string | null
         }
         ComputedFields: never
         Insert: {
           audio_url?: string | null
+          circuit?: string | null
           created_at?: string
           day_of_week: number
           exercise_id: string
           exercise_order?: number
           id?: string
           routine_id: string
+          superset_group?: string | null
         }
         Update: {
           audio_url?: string | null
+          circuit?: string | null
           created_at?: string
           day_of_week?: number
           exercise_id?: string
           exercise_order?: number
           id?: string
           routine_id?: string
+          superset_group?: string | null
         }
         Relationships: [
           {
@@ -172,6 +270,40 @@ export type Database = {
           is_active?: boolean
           is_shared?: boolean
           name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      training_settings: {
+        Row: {
+          created_at: string
+          equipment: NonNullable<Json>
+          goal_weight_lbs: number | null
+          height_in: number | null
+          program_start_date: string
+          protein_per_lb: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          equipment?: NonNullable<Json>
+          goal_weight_lbs?: number | null
+          height_in?: number | null
+          program_start_date?: string
+          protein_per_lb?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          equipment?: NonNullable<Json>
+          goal_weight_lbs?: number | null
+          height_in?: number | null
+          program_start_date?: string
+          protein_per_lb?: number
           updated_at?: string
           user_id?: string
         }
@@ -235,7 +367,9 @@ export type Database = {
           exercise_name: string
           id: string
           reps: number
+          rir: number | null
           set_number: number
+          technique: string | null
           user_id: string
           weight_used: number
           workout_type: string
@@ -248,7 +382,9 @@ export type Database = {
           exercise_name: string
           id?: string
           reps?: number
+          rir?: number | null
           set_number: number
+          technique?: string | null
           user_id: string
           weight_used: number
           workout_type: string
@@ -260,7 +396,9 @@ export type Database = {
           exercise_name?: string
           id?: string
           reps?: number
+          rir?: number | null
           set_number?: number
+          technique?: string | null
           user_id?: string
           weight_used?: number
           workout_type?: string

@@ -8,6 +8,10 @@ import { Switch } from '@/components/ui/switch';
 import { DEFAULT_EXERCISES, EXERCISE_CATEGORIES } from '@/lib/exercises';
 import { cn } from '@/lib/utils';
 import { useWeightUnit } from '@/hooks/useWeightUnit';
+import { useTrainingSettings } from '@/hooks/useTrainingSettings';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { EQUIPMENT_TYPES, maxLoadFor } from '@/lib/progression';
 
 interface ExerciseFormData {
   name: string;
@@ -18,6 +22,14 @@ interface ExerciseFormData {
   workout_type: 'timed' | 'manual';
   duration_seconds: number;
   rest_seconds: number;
+  equipment: string | null;
+  max_load: number | null;
+  rep_min: number;
+  rep_max: number;
+  is_compound: boolean;
+  notes: string | null;
+  angle_note: string | null;
+  form_cues: string[];
 }
 
 interface ExerciseFormProps {
@@ -34,6 +46,7 @@ export default function ExerciseForm({
   isEditing = false,
 }: ExerciseFormProps) {
   const { unit, formatWeight, convertWeight, convertToLbs } = useWeightUnit();
+  const { equipment: gear } = useTrainingSettings();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   
@@ -54,6 +67,16 @@ export default function ExerciseForm({
     workout_type: initialData?.workout_type || 'manual',
     duration_seconds: initialData?.duration_seconds || 60,
     rest_seconds: initialData?.rest_seconds || 90,
+    equipment: initialData?.equipment ?? null,
+    max_load: initialData?.max_load !== undefined && initialData.max_load !== null
+      ? convertWeight(initialData.max_load)
+      : null,
+    rep_min: initialData?.rep_min || 8,
+    rep_max: initialData?.rep_max || 12,
+    is_compound: initialData?.is_compound ?? false,
+    notes: initialData?.notes ?? '',
+    angle_note: initialData?.angle_note ?? '',
+    form_cues: [initialData?.form_cues?.[0] ?? '', initialData?.form_cues?.[1] ?? ''],
   });
 
   const filteredExercises = DEFAULT_EXERCISES.filter((ex) => {
@@ -82,6 +105,11 @@ export default function ExerciseForm({
       starting_weight: convertToLbs(formData.starting_weight),
       current_weight: convertToLbs(formData.current_weight),
       weight_increment: convertToLbs(formData.weight_increment),
+      max_load: formData.max_load === null ? null : convertToLbs(formData.max_load),
+      rep_max: Math.max(formData.rep_min, formData.rep_max),
+      notes: formData.notes?.trim() || null,
+      angle_note: formData.angle_note?.trim() || null,
+      form_cues: formData.form_cues.map((c) => c.trim()).filter(Boolean),
     });
   };
 
@@ -212,6 +240,100 @@ export default function ExerciseForm({
                 }))
               }
             />
+          </div>
+
+          {/* Planner settings */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Rep range min</Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.rep_min}
+                onChange={(e) => setFormData((prev) => ({ ...prev, rep_min: parseInt(e.target.value) || 1 }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Rep range max</Label>
+              <Input
+                type="number"
+                min="1"
+                value={formData.rep_max}
+                onChange={(e) => setFormData((prev) => ({ ...prev, rep_max: parseInt(e.target.value) || 1 }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Equipment</Label>
+              <Select
+                value={formData.equipment ?? 'none'}
+                onValueChange={(v) => {
+                  const type = v === 'none' ? null : v;
+                  const max = maxLoadFor(gear, type);
+                  setFormData((prev) => ({ ...prev, equipment: type, max_load: max === null ? null : convertWeight(max) }));
+                }}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not set</SelectItem>
+                  {EQUIPMENT_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Max available load ({unit})</Label>
+              <Input
+                type="number"
+                step="0.5"
+                placeholder="No limit"
+                value={formData.max_load ?? ''}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, max_load: e.target.value === '' ? null : parseFloat(e.target.value) || 0 }))
+                }
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <Label htmlFor="is-compound">Compound lift (more than one joint)</Label>
+            <Switch
+              id="is-compound"
+              checked={formData.is_compound}
+              onCheckedChange={(checked) => setFormData((prev) => ({ ...prev, is_compound: checked }))}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Notes</Label>
+            <Textarea
+              rows={2}
+              value={formData.notes ?? ''}
+              onChange={(e) => setFormData((prev) => ({ ...prev, notes: e.target.value }))}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Why the joint angle matters</Label>
+            <Textarea
+              rows={2}
+              value={formData.angle_note ?? ''}
+              onChange={(e) => setFormData((prev) => ({ ...prev, angle_note: e.target.value }))}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Form cues</Label>
+            {[0, 1].map((i) => (
+              <Input
+                key={i}
+                placeholder={`Cue ${i + 1}`}
+                value={formData.form_cues[i] ?? ''}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, form_cues: prev.form_cues.map((c, j) => (j === i ? e.target.value : c)) }))
+                }
+              />
+            ))}
           </div>
 
           {/* Workout Type */}
