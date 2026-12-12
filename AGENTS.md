@@ -1,0 +1,10 @@
+# Project rules
+
+- Progression, equipment loads and technique order live in `src/lib/progression.ts` as pure functions; UI never re-implements them. Why: one tested source for what load/reps to suggest.
+- Deload, weekly volume, protein target and body maths live in `src/lib/training.ts`. Why: same reason, and each rule has a test beside it.
+- The Today screen gets last-session sets and targets from `buildPlan` in `src/lib/todayPlan.ts`, which also saves load steps and technique changes to the exercise row. Why: suggestions are derived from logs, so every path into a workout sees the same target.
+- A set's progression credit depends on `workout_logs.rir` and `workout_logs.technique`; always write both when logging a set. Why: the engine compares them with the exercise's active technique to avoid stepping twice.
+- The built-in program is data in `src/lib/program.ts`, installed per user by `installProgram` from a button, never on page load. It reuses a user's exercise when a name or alias matches. Why: keep history, avoid duplicates.
+- The same lift with a different set/rep scheme on another day is a separate exercise row. Why: sets and rep range are stored per exercise, not per routine day.
+- Per-user planner settings (equipment, protein, height, program start) are one row in `training_settings`, read through `useTrainingSettings`. Why: single source for deload week and equipment limits.
+- Tests run with `bunx vitest run` (Vitest 3, pinned for Vite 5).

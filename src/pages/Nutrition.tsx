@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import Header from '@/components/Header';
@@ -44,6 +44,7 @@ export default function Nutrition() {
   const { settings, update } = useTrainingSettings();
   const queryClient = useQueryClient();
   const today = dateKey();
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   const [meals, setMeals] = useState<string[]>(['', '', '', '']);
   const [creatine, setCreatine] = useState(false);
@@ -79,12 +80,18 @@ export default function Nutrition() {
   const target = proteinTarget(Number(settings?.protein_per_lb ?? 0.8), settings?.goal_weight_lbs == null ? null : Number(settings.goal_weight_lbs));
 
   const save = useMutation({
-    mutationFn: async (next: { grams: number[]; creatine: boolean }) => {
-      const { error } = await supabase.from('nutrition_days').upsert(
-        { user_id: user!.id, entry_date: today, protein_meals: next.grams, creatine_taken: next.creatine },
-        { onConflict: 'user_id,entry_date' },
-      );
-      if (error) throw error;
+    // Saves run one after another so a later change can never be overwritten by an earlier one.
+    mutationFn: (next: { grams: number[]; creatine: boolean }) => {
+      const run = async () => {
+        const { error } = await supabase.from('nutrition_days').upsert(
+          { user_id: user!.id, entry_date: today, protein_meals: next.grams, creatine_taken: next.creatine },
+          { onConflict: 'user_id,entry_date' },
+        );
+        if (error) throw error;
+      };
+      const result = saveQueue.current.then(run);
+      saveQueue.current = result.catch(() => {});
+      return result;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['nutrition-day', user?.id, today] }),
     onError: (e: Error) => toast({ title: 'Could not save', description: e.message, variant: 'destructive' }),

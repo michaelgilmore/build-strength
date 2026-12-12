@@ -838,7 +838,7 @@ export default function Workout() {
                         <>
                           {day.exercise.workout_type === 'timed'
                             ? `${day.exercise.sets} × ${formatTime(day.exercise.duration_seconds)}`
-                            : `Target ${formatWeight(day.exercise.current_weight)} × ${plan[day.exercise.id]?.suggestion.reps ?? day.exercise.reps} · ${day.exercise.sets} sets`}
+                            : `Target ${day.exercise.current_weight > 0 ? `${formatWeight(day.exercise.current_weight)} × ` : ''}${plan[day.exercise.id]?.suggestion.reps ?? day.exercise.reps} reps · ${day.exercise.sets} sets`}
                         </>
                       )}
                       {isCompleted && <span className="text-success">Complete</span>}
