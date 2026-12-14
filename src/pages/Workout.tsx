@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Pause, Check, SkipForward, Loader2, Calendar, Volume2, VolumeX, Search } from 'lucide-react';
+import { ArrowLeft, Play, Pause, Check, SkipForward, Loader2, Calendar, Volume2, VolumeX, Search } from 'lucide-react';
 import WorkoutJournal from '@/components/WorkoutJournal';
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/Header';
@@ -892,6 +892,22 @@ export default function Workout() {
       <Header />
 
       <main className="px-4 py-6 max-w-2xl mx-auto">
+        <Button
+          variant="ghost"
+          className="mb-4"
+          onClick={() => {
+            setIsWorkoutActive(false);
+            setWorkoutStarted(false);
+            setExtraExerciseMode(null);
+            setIsEditingWeight(false);
+            setIsEditingReps(false);
+            setRir(null);
+          }}
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          Back to day's exercises
+        </Button>
+
         {/* Progress */}
         <div className="flex items-center justify-between mb-4">
           <span className="text-sm text-muted-foreground">
