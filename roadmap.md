@@ -5,3 +5,4 @@
 - [x] Add browser-page tools for the exercise library and workout log.
 - [x] Extract the MCP manifest, test the integration, and prepare it for publishing.
 - [ ] Publish the app to activate the hosted MCP revision (waiting on the user's publish action).
+- [x] Correct the MCP resource address to match the Cloud connector link; republishing is required to activate the correction.

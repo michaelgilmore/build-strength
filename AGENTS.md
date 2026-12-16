@@ -10,3 +10,4 @@
 - Tests run with `bunx vitest run` (Vitest 3, pinned for Vite 5).
 - Exercise demonstration links are optional `exercises.video_url` values; validate with `src/lib/videoLink.ts` before saving or opening. Why: allow external web links without executable schemes.
 - App-hosted AI tools are declared in `src/lib/mcp/` with OAuth and caller-scoped database clients; browser-page tools use `useWebMCP` beside their owning screens. Why: external assistants must obey the same signed-in user's data permissions.
+- Pin MCP OAuth `resource` to the exact Agent integrations connector URL, retaining the direct auth issuer and caller-scoped permissions. Why: proxy-host discovery must identify the same resource clients connect to.

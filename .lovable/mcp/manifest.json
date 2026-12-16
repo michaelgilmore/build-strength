@@ -5,6 +5,7 @@
   "auth": {
     "type": "oauth",
     "issuer": "https://sxtaqhghithlaathlxgx.supabase.co/auth/v1",
+    "resource": "https://c--a0d1dec5-056d-4b56-821f-f25df07c9516-prod.lovable.cloud/functions/v1/mcp",
     "require_oauth_client_claim": true,
     "accepted_audiences": [
       "authenticated"
