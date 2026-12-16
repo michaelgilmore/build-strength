@@ -46,7 +46,14 @@ export default defineTool({
       video_url: exercise.video_url,
     }));
     return {
-      content: [{ type: "text", text: `Found ${exercises.length} exercise${exercises.length === 1 ? "" : "s"}. Weights are in pounds.` }],
+      content: [
+        { type: "text", text: `Found ${exercises.length} exercise${exercises.length === 1 ? "" : "s"}. Weights are in pounds.` },
+        { type: "text", text: JSON.stringify(exercises.map((exercise) => ({
+          id: exercise.id, name: exercise.name, sets: exercise.sets, reps: exercise.reps,
+          weight_lbs: exercise.current_weight_lbs, type: exercise.workout_type,
+          muscles: exercise.muscles, video_url: exercise.video_url,
+        }))) },
+      ],
       structuredContent: { exercises },
     };
   },

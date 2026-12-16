@@ -62,7 +62,14 @@ export default defineTool({
       throw new ToolError("This log ID already records different details. Existing sets are not changed; use a new ID for a different completed set.");
     }
     return {
-      content: [{ type: "text", text: `${alreadyRecorded ? "Already recorded" : "Recorded"}: ${saved.exercise_name}, set ${saved.set_number}, ${saved.weight_used} lbs × ${saved.reps} reps. Saved in your workout history.` }],
+      content: [
+        { type: "text", text: `${alreadyRecorded ? "Already recorded" : "Recorded"}: ${saved.exercise_name}, set ${saved.set_number}, ${saved.weight_used} lbs × ${saved.reps} reps. Saved in your workout history.` },
+        { type: "text", text: JSON.stringify({
+          id: saved.id, date: saved.completed_at, exercise: saved.exercise_name,
+          set: saved.set_number, weight_lbs: Number(saved.weight_used), reps: saved.reps,
+          rir: saved.rir, already_recorded: alreadyRecorded,
+        }) },
+      ],
       structuredContent: { already_recorded: alreadyRecorded, set: {
         id: saved.id, exercise_id: saved.exercise_id, exercise_name: saved.exercise_name,
         set_number: saved.set_number, weight_lbs: Number(saved.weight_used), reps: saved.reps,

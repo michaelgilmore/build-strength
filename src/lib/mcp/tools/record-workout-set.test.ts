@@ -52,9 +52,15 @@ describe("MCP completed-set recording", () => {
     }
   });
   it("writes the caller's set with pounds, actual effort, timestamp and library name", async () => {
-    await tool.handler(input, ctx);
+    const result = await tool.handler(input, ctx);
     expect(records[0]).toMatchObject({ user_id: "caller", exercise_name: "Bench press", weight_used: 100, reps: 8, rir: 2, technique: null, completed_at: input.completed_at });
     expect(filters).toContainEqual(["user_id", "caller"]);
+    expect(result.content).toHaveLength(2);
+    const block = result.content[1];
+    expect(block.type).toBe("text");
+    if (block.type !== "text") throw new Error("Expected JSON text");
+    expect(JSON.parse(block.text)).toEqual({ id: input.log_id, date: input.completed_at, exercise: "Bench press", set: 1, weight_lbs: 100, reps: 8, rir: 2, already_recorded: false });
+    expect(result.structuredContent).toMatchObject({ set: { exercise_id: input.exercise_id, technique: null } });
   });
   it("does not duplicate a retried set", async () => {
     await tool.handler(input, ctx);

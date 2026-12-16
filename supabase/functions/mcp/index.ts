@@ -95,7 +95,19 @@ var list_exercises_default = defineTool({
       video_url: exercise.video_url
     }));
     return {
-      content: [{ type: "text", text: `Found ${exercises.length} exercise${exercises.length === 1 ? "" : "s"}. Weights are in pounds.` }],
+      content: [
+        { type: "text", text: `Found ${exercises.length} exercise${exercises.length === 1 ? "" : "s"}. Weights are in pounds.` },
+        { type: "text", text: JSON.stringify(exercises.map((exercise) => ({
+          id: exercise.id,
+          name: exercise.name,
+          sets: exercise.sets,
+          reps: exercise.reps,
+          weight_lbs: exercise.current_weight_lbs,
+          type: exercise.workout_type,
+          muscles: exercise.muscles,
+          video_url: exercise.video_url
+        }))) }
+      ],
       structuredContent: { exercises }
     };
   }
@@ -141,7 +153,16 @@ var list_workout_logs_default = defineTool2({
       completed_at: log.completed_at
     }));
     return {
-      content: [{ type: "text", text: `Found ${sets.length} completed set${sets.length === 1 ? "" : "s"}, newest first. Weights are in pounds.` }],
+      content: [
+        { type: "text", text: `Found ${sets.length} completed set${sets.length === 1 ? "" : "s"}, newest first. Weights are in pounds.` },
+        { type: "text", text: JSON.stringify(sets.map((set) => ({
+          date: set.completed_at,
+          exercise: set.exercise_name,
+          weight_lbs: set.weight_lbs,
+          reps: set.reps,
+          rir: set.rir
+        }))) }
+      ],
       structuredContent: { sets }
     };
   }
@@ -195,7 +216,27 @@ var list_routines_default = defineTool3({
       })
     }));
     return {
-      content: [{ type: "text", text: `Found ${routines.length} routine${routines.length === 1 ? "" : "s"}. Days use 0 for Sunday through 6 for Saturday; weights are in pounds.` }],
+      content: [
+        { type: "text", text: `Found ${routines.length} routine${routines.length === 1 ? "" : "s"}. Days use 0 for Sunday through 6 for Saturday; weights are in pounds.` },
+        { type: "text", text: JSON.stringify(routines.map((routine) => ({
+          id: routine.id,
+          name: routine.name,
+          active: routine.is_active,
+          days: routine.days.map((day) => ({
+            day: day.day_of_week,
+            order: day.exercise_order,
+            superset: day.superset_group,
+            circuit: day.circuit,
+            exercise: day.exercise ? {
+              id: day.exercise.id,
+              name: day.exercise.name,
+              sets: day.exercise.sets,
+              reps: day.exercise.reps,
+              weight_lbs: day.exercise.current_weight_lbs
+            } : null
+          }))
+        }))) }
+      ],
       structuredContent: { routines }
     };
   }
@@ -265,7 +306,19 @@ var record_workout_set_default = defineTool4({
       throw new ToolError4("This log ID already records different details. Existing sets are not changed; use a new ID for a different completed set.");
     }
     return {
-      content: [{ type: "text", text: `${alreadyRecorded ? "Already recorded" : "Recorded"}: ${saved.exercise_name}, set ${saved.set_number}, ${saved.weight_used} lbs \xD7 ${saved.reps} reps. Saved in your workout history.` }],
+      content: [
+        { type: "text", text: `${alreadyRecorded ? "Already recorded" : "Recorded"}: ${saved.exercise_name}, set ${saved.set_number}, ${saved.weight_used} lbs \xD7 ${saved.reps} reps. Saved in your workout history.` },
+        { type: "text", text: JSON.stringify({
+          id: saved.id,
+          date: saved.completed_at,
+          exercise: saved.exercise_name,
+          set: saved.set_number,
+          weight_lbs: Number(saved.weight_used),
+          reps: saved.reps,
+          rir: saved.rir,
+          already_recorded: alreadyRecorded
+        }) }
+      ],
       structuredContent: { already_recorded: alreadyRecorded, set: {
         id: saved.id,
         exercise_id: saved.exercise_id,

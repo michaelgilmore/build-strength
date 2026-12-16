@@ -8,3 +8,4 @@
 - [x] Correct the MCP resource address to match the Cloud connector link; republishing is required to activate the correction.
 - [x] Add a caller-scoped completed-set recording tool with confirmation, validation and safe retries.
 - [x] Update connection consent and test workout recording.
+- [x] Add compact JSON text records to all four MCP tools and test a full 200-set response.

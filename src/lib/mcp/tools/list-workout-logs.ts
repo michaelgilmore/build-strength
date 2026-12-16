@@ -45,7 +45,13 @@ export default defineTool({
       completed_at: log.completed_at,
     }));
     return {
-      content: [{ type: "text", text: `Found ${sets.length} completed set${sets.length === 1 ? "" : "s"}, newest first. Weights are in pounds.` }],
+      content: [
+        { type: "text", text: `Found ${sets.length} completed set${sets.length === 1 ? "" : "s"}, newest first. Weights are in pounds.` },
+        { type: "text", text: JSON.stringify(sets.map((set) => ({
+          date: set.completed_at, exercise: set.exercise_name,
+          weight_lbs: set.weight_lbs, reps: set.reps, rir: set.rir,
+        }))) },
+      ],
       structuredContent: { sets },
     };
   },

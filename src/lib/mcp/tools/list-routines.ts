@@ -53,7 +53,20 @@ export default defineTool({
         }),
     }));
     return {
-      content: [{ type: "text", text: `Found ${routines.length} routine${routines.length === 1 ? "" : "s"}. Days use 0 for Sunday through 6 for Saturday; weights are in pounds.` }],
+      content: [
+        { type: "text", text: `Found ${routines.length} routine${routines.length === 1 ? "" : "s"}. Days use 0 for Sunday through 6 for Saturday; weights are in pounds.` },
+        { type: "text", text: JSON.stringify(routines.map((routine) => ({
+          id: routine.id, name: routine.name, active: routine.is_active,
+          days: routine.days.map((day) => ({
+            day: day.day_of_week, order: day.exercise_order,
+            superset: day.superset_group, circuit: day.circuit,
+            exercise: day.exercise ? {
+              id: day.exercise.id, name: day.exercise.name, sets: day.exercise.sets,
+              reps: day.exercise.reps, weight_lbs: day.exercise.current_weight_lbs,
+            } : null,
+          })),
+        }))) },
+      ],
       structuredContent: { routines },
     };
   },
