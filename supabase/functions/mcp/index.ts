@@ -201,20 +201,101 @@ var list_routines_default = defineTool3({
   }
 });
 
+// src/lib/mcp/tools/record-workout-set.ts
+import { defineTool as defineTool4, ToolError as ToolError4 } from "npm:@lovable.dev/mcp-js@3.7.1";
+import { z as z4 } from "npm:zod@^3.25.76";
+var recordingInput = {
+  confirmed: z4.literal(true).describe("Only true after the user explicitly asks to save these completed set details. Never record planned sets."),
+  log_id: z4.string().uuid().describe("Generate a UUID for this completed set. Reuse it with identical details on retries to avoid duplicates."),
+  exercise_id: z4.string().uuid().describe("An exercise ID from list_exercises belonging to the signed-in user."),
+  set_number: z4.number().int().min(1).max(1e3),
+  weight_lbs: z4.number().finite().min(0).max(1e4).describe("Actual weight in pounds; convert kilograms to pounds before calling. Use zero for unweighted sets."),
+  reps: z4.number().int().min(0).max(1e4).describe("Actual completed reps. Zero is allowed for timed sets."),
+  rir: z4.number().int().min(0).max(4).nullable().describe("Actual reps in reserve, 0\u20134; null if the user does not know. Do not guess."),
+  technique: z4.enum(["more_reps", "slow_eccentric", "pause", "one_and_half", "single_limb", "rest_pause", "mechanical_drop"]).nullable().describe("Technique actually used, or null for standard/unknown. Do not assume the current technique was used."),
+  completed_at: z4.string().datetime({ offset: true }).describe("Actual completion timestamp with timezone, e.g. 2026-12-16T13:00:00-05:00. Ask when the workout date or timezone is unclear.")
+};
+var columns = "id, user_id, exercise_id, exercise_name, set_number, weight_used, reps, rir, technique, workout_type, completed_at";
+var record_workout_set_default = defineTool4({
+  name: "record_workout_set",
+  title: "Record a completed workout set",
+  description: "Save one actually completed set to the signed-in user's workout log, visible in Log and Analytics. Call once per set for a full workout, only after the user requests recording. Reuse log_id on retries. Does not edit exercise defaults or existing logs.",
+  inputSchema: recordingInput,
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  handler: async (input, ctx) => {
+    if (!ctx.isAuthenticated()) throw new ToolError4("Sign in to record a workout set.");
+    const userId = ctx.getUserId();
+    if (!userId) throw new ToolError4("The signed-in user could not be identified.");
+    const db = await supabaseForUser(ctx);
+    const { data: exercise, error: exerciseError } = await db.from("exercises").select("id, name, workout_type").eq("id", input.exercise_id).eq("user_id", userId).maybeSingle();
+    if (exerciseError) throw new ToolError4(`Could not read exercise: ${exerciseError.message}`);
+    if (!exercise) throw new ToolError4("Choose an exercise from your own library using list_exercises.");
+    if (exercise.workout_type !== "timed" && input.reps === 0) throw new ToolError4("A manual set must have at least one completed rep.");
+    const findExisting = () => db.from("workout_logs").select(columns).eq("id", input.log_id).eq("user_id", userId).maybeSingle();
+    let { data: saved, error: readError } = await findExisting();
+    if (readError) throw new ToolError4(`Could not check the set: ${readError.message}`);
+    let alreadyRecorded = !!saved;
+    if (!saved) {
+      const result = await db.from("workout_logs").insert({
+        id: input.log_id,
+        user_id: userId,
+        exercise_id: exercise.id,
+        exercise_name: exercise.name,
+        set_number: input.set_number,
+        weight_used: input.weight_lbs,
+        reps: input.reps,
+        rir: input.rir,
+        technique: input.technique,
+        workout_type: exercise.workout_type,
+        completed_at: input.completed_at,
+        difficulty_feedback: "neutral"
+      }).select(columns).single();
+      if (result.error?.code === "23505") {
+        const retry = await findExisting();
+        if (retry.error || !retry.data) throw new ToolError4("This log ID is unavailable. Generate a new ID for this set.");
+        saved = retry.data;
+        alreadyRecorded = true;
+      } else {
+        if (result.error) throw new ToolError4(`Could not record set: ${result.error.message}`);
+        saved = result.data;
+      }
+    }
+    if (!saved) throw new ToolError4("The set was not saved. Please retry with the same log ID.");
+    if (saved.exercise_id !== input.exercise_id || saved.set_number !== input.set_number || Number(saved.weight_used) !== input.weight_lbs || saved.reps !== input.reps || saved.rir !== input.rir || saved.technique !== input.technique || Date.parse(saved.completed_at) !== Date.parse(input.completed_at)) {
+      throw new ToolError4("This log ID already records different details. Existing sets are not changed; use a new ID for a different completed set.");
+    }
+    return {
+      content: [{ type: "text", text: `${alreadyRecorded ? "Already recorded" : "Recorded"}: ${saved.exercise_name}, set ${saved.set_number}, ${saved.weight_used} lbs \xD7 ${saved.reps} reps. Saved in your workout history.` }],
+      structuredContent: { already_recorded: alreadyRecorded, set: {
+        id: saved.id,
+        exercise_id: saved.exercise_id,
+        exercise_name: saved.exercise_name,
+        set_number: saved.set_number,
+        weight_lbs: Number(saved.weight_used),
+        reps: saved.reps,
+        rir: saved.rir,
+        technique: saved.technique,
+        workout_type: saved.workout_type,
+        completed_at: saved.completed_at
+      } }
+    };
+  }
+});
+
 // src/lib/mcp/index.ts
 var projectRef = "sxtaqhghithlaathlxgx";
 var mcp_default = defineMcp({
   name: "muscle-forge",
   title: "Muscle Forge",
-  version: "1.0.0",
-  instructions: "Read-only access to the signed-in user's Muscle Forge training data. Use list_exercises to find exercise IDs, list_routines for weekly plans, and list_workout_logs for completed sets and progress. All weights are stored and returned in pounds. Never claim to have changed training data; these tools only read it.",
+  version: "1.1.0",
+  instructions: "Access the signed-in user's training data. Use list_exercises to find exercise IDs, list_routines for weekly plans, and list_workout_logs for history. Use record_workout_set once per actually completed set only when the user explicitly requests saving it. Ask for missing exercise, actual weight/reps, completion date and timezone; never record a suggested or planned workout. Use null for unknown RIR/technique. All weights are in pounds. Generate a unique log_id per set and reuse it unchanged on retries. Only report recording after a successful tool result; existing logs and exercise defaults cannot be edited by these tools.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,
     resource: "https://c--a0d1dec5-056d-4b56-821f-f25df07c9516-prod.lovable.cloud/functions/v1/mcp",
     acceptedAudiences: "authenticated",
     requireOAuthClientClaim: true
   }),
-  tools: [list_exercises_default, list_workout_logs_default, list_routines_default]
+  tools: [list_exercises_default, list_workout_logs_default, list_routines_default, record_workout_set_default]
 });
 
 // lovable-mcp-supabase-entry.ts

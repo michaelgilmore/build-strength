@@ -6,3 +6,5 @@
 - [x] Extract the MCP manifest, test the integration, and prepare it for publishing.
 - [ ] Publish the app to activate the hosted MCP revision (waiting on the user's publish action).
 - [x] Correct the MCP resource address to match the Cloud connector link; republishing is required to activate the correction.
+- [x] Add a caller-scoped completed-set recording tool with confirmation, validation and safe retries.
+- [x] Update connection consent and test workout recording.

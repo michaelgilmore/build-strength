@@ -106,12 +106,12 @@ export default function OAuthConsent() {
         ) : details ? (
           <>
             <div className="space-y-3 text-sm">
-              <p><span className="font-medium">{clientName}</span> will be able to read your exercises, routines and completed workout sets while connected.</p>
+              <p><span className="font-medium">{clientName}</span> will be able to read your exercises, routines and completed workout sets, and record completed sets when you ask.</p>
               {redirectUri && <p className="text-muted-foreground break-all">Returns to: {redirectUri}</p>}
               <div className="rounded-lg bg-secondary/60 p-4 space-y-2">
                 {scopes.length ? scopes.map((scope) => <p key={scope}>{scopeLabels[scope] ?? `Additional permission requested: ${scope}`}</p>) : <p>Access your Muscle Forge training data as you.</p>}
               </div>
-              <p className="flex gap-2 text-muted-foreground"><ShieldCheck className="w-5 h-5 shrink-0 text-primary" />This is read-only and does not bypass your account permissions.</p>
+              <p className="flex gap-2 text-muted-foreground"><ShieldCheck className="w-5 h-5 shrink-0 text-primary" />Access is limited to your account. These tools cannot edit or delete existing sets or change your exercise defaults.</p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <Button variant="outline" size="lg" disabled={busy} onClick={() => void decide(false)}>Cancel connection</Button>

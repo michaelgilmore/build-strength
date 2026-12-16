@@ -14,7 +14,7 @@
   "mcp": {
     "server": {
       "name": "muscle-forge",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "title": "Muscle Forge"
     },
     "tools": [
@@ -105,6 +105,106 @@
               "description": "When true, return only the currently active routine."
             }
           },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "record_workout_set",
+        "title": "Record a completed workout set",
+        "description": "Save one actually completed set to the signed-in user's workout log, visible in Log and Analytics. Call once per set for a full workout, only after the user requests recording. Reuse log_id on retries. Does not edit exercise defaults or existing logs.",
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "confirmed": {
+              "type": "boolean",
+              "const": true,
+              "description": "Only true after the user explicitly asks to save these completed set details. Never record planned sets."
+            },
+            "log_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Generate a UUID for this completed set. Reuse it with identical details on retries to avoid duplicates."
+            },
+            "exercise_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "An exercise ID from list_exercises belonging to the signed-in user."
+            },
+            "set_number": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "weight_lbs": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10000,
+              "description": "Actual weight in pounds; convert kilograms to pounds before calling. Use zero for unweighted sets."
+            },
+            "reps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000,
+              "description": "Actual completed reps. Zero is allowed for timed sets."
+            },
+            "rir": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Actual reps in reserve, 0–4; null if the user does not know. Do not guess."
+            },
+            "technique": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "more_reps",
+                    "slow_eccentric",
+                    "pause",
+                    "one_and_half",
+                    "single_limb",
+                    "rest_pause",
+                    "mechanical_drop"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Technique actually used, or null for standard/unknown. Do not assume the current technique was used."
+            },
+            "completed_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Actual completion timestamp with timezone, e.g. 2026-12-16T13:00:00-05:00. Ask when the workout date or timezone is unclear."
+            }
+          },
+          "required": [
+            "confirmed",
+            "log_id",
+            "exercise_id",
+            "set_number",
+            "weight_lbs",
+            "reps",
+            "rir",
+            "technique",
+            "completed_at"
+          ],
           "additionalProperties": false,
           "$schema": "http://json-schema.org/draft-07/schema#"
         },
