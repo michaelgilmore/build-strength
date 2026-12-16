@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Dumbbell, Mail, Lock, User, Loader2, AtSign, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 import loginBg from "@/assets/login-bg.jpg";
 
 const loginSchema = z.object({
@@ -38,13 +39,15 @@ export default function Auth() {
 
   const { signIn, signUp, user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const returnPath = oauthReturnPath(searchParams.get("next"));
   const { toast } = useToast();
 
   useEffect(() => {
     if (user) {
-      navigate("/");
+      navigate(returnPath);
     }
-  }, [user, navigate]);
+  }, [user, navigate, returnPath]);
 
   const validateForm = () => {
     try {
@@ -105,7 +108,7 @@ export default function Auth() {
           });
         }
       } else if (viewMode === "signup") {
-        const { error } = await signUp(username, password, displayName, email || undefined);
+        const { error } = await signUp(username, password, displayName, email || undefined, returnPath);
         if (error) {
           if (error.message.includes("already registered") || error.message.includes("Username already taken")) {
             toast({

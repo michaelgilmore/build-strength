@@ -1,4 +1,7 @@
 # Current tasks
 
-- [x] Add and verify editable exercise video links (save, reload, replace, clear and reject unsafe links).
-- [x] Seed real demonstration links for 17 matching existing exercise entries, preserving user links.
+- [x] Add OAuth-protected, read-only MCP tools for exercises, routines and workout history.
+- [x] Add the consent screen and preserve its return URL through username sign-in and sign-up.
+- [x] Add browser-page tools for the exercise library and workout log.
+- [x] Extract the MCP manifest, test the integration, and prepare it for publishing.
+- [ ] Publish the app to activate the hosted MCP revision (waiting on the user's publish action).

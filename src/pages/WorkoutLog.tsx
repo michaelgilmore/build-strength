@@ -9,6 +9,11 @@ import { useWeightUnit } from '@/hooks/useWeightUnit';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useWebMCP } from 'use-webmcp-tool';
+import { runWebMCPTool } from '@/lib/webmcp-telemetry';
+
+const EMPTY_TOOL_INPUT = { type: 'object', properties: {}, additionalProperties: false } as const;
+const READ_ONLY_UNTRUSTED = { readOnlyHint: true, untrustedContentHint: true } as const;
 
 interface WorkoutLog {
   id: string;
@@ -18,6 +23,7 @@ interface WorkoutLog {
   completed_at: string;
   difficulty_feedback: string;
   set_number: number;
+  reps: number;
 }
 
 interface RoutineDay {
@@ -227,6 +233,28 @@ export default function WorkoutLog() {
       return newDate;
     });
   };
+
+  useWebMCP({
+    name: 'read_workout_log_view',
+    description: 'Read the workout statistics and exercise history currently shown on the Muscle Forge Workout Log screen.',
+    inputSchema: EMPTY_TOOL_INPUT,
+    annotations: READ_ONLY_UNTRUSTED,
+    pending: loading,
+    execute: () => runWebMCPTool('read_workout_log_view', () => {
+      if (loading) return 'The workout log is still loading.';
+      if (!user) throw new Error('Sign in to read the workout log.');
+      if (selectedExercise && exerciseData) {
+        const recent = logs.filter((log) => log.exercise_name === selectedExercise).slice(0, 20);
+        return `${selectedExercise}: ${exerciseData.totalSessions} sessions, personal best ${formatWeight(exerciseData.personalBest)}.\n` +
+          (recent.length ? recent.map((log) => `${log.completed_at}: set ${log.set_number}, ${formatWeight(log.weight_used)}, ${log.reps ?? 0} reps`).join('\n') : 'No sets shown.');
+      }
+      return `${MONTHS[currentMonth.getMonth()]} ${currentMonth.getFullYear()}: ${summaryStats.workoutDays} workout days, ${summaryStats.totalSets} sets, ${summaryStats.streak}-day streak.\n` +
+        (exercises.length ? exercises.map((exercise) => {
+          const maxWeight = Math.max(...logs.filter((log) => log.exercise_name === exercise).map((log) => log.weight_used), 0);
+          return `${exercise}: personal best ${formatWeight(maxWeight)}`;
+        }).join('\n') : 'No exercises logged yet.');
+    }),
+  });
 
   if (loading) {
     return (

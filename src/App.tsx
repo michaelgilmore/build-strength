@@ -19,6 +19,7 @@ import Admin from "./pages/Admin";
 import Body from "./pages/Body";
 import Nutrition from "./pages/Nutrition";
 import Learn from "./pages/Learn";
+import OAuthConsent from "./pages/OAuthConsent";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -46,6 +47,7 @@ const App = () => (
                   <Route path="/body" element={<Body />} />
                   <Route path="/nutrition" element={<Nutrition />} />
                   <Route path="/learn" element={<Learn />} />
+                  <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </BrowserRouter>

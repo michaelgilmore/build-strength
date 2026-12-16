@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "sdk_version": "3.7.1",
+  "path": "/functions/v1/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://sxtaqhghithlaathlxgx.supabase.co/auth/v1",
+    "require_oauth_client_claim": true,
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "muscle-forge",
+      "version": "1.0.0",
+      "title": "Muscle Forge"
+    },
+    "tools": [
+      {
+        "name": "list_exercises",
+        "title": "List exercises",
+        "description": "List exercises in the signed-in user's Muscle Forge library, including targets, muscles, equipment and video links.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "search": {
+              "type": "string",
+              "maxLength": 100,
+              "description": "Optional case-insensitive exercise name filter."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "description": "Maximum exercises to return, from 1 to 100."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_workout_logs",
+        "title": "List completed workout sets",
+        "description": "Read the signed-in user's completed sets, optionally filtered by exercise and date. Use this to discuss progress, volume, reps, RIR and training consistency.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "exercise_id": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Optional exercise ID returned by list_exercises."
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "description": "Optional first date, inclusive, in YYYY-MM-DD format."
+            },
+            "to": {
+              "$ref": "#/properties/from",
+              "description": "Optional last date, inclusive, in YYYY-MM-DD format."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "description": "Maximum recent sets to return, from 1 to 200."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "list_routines",
+        "title": "List weekly routines",
+        "description": "Read the signed-in user's routines and each day's ordered exercises, supersets and core circuits.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "active_only": {
+              "type": "boolean",
+              "default": false,
+              "description": "When true, return only the currently active routine."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}

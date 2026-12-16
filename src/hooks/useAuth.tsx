@@ -6,7 +6,7 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signUp: (username: string, password: string, displayName?: string, email?: string) => Promise<{ error: Error | null }>;
+  signUp: (username: string, password: string, displayName?: string, email?: string, returnPath?: string) => Promise<{ error: Error | null }>;
   signIn: (username: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 }
@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (username: string, password: string, displayName?: string, email?: string) => {
+  const signUp = async (username: string, password: string, displayName?: string, email?: string, returnPath?: string) => {
     // Check if username is already taken
     const { data: existingUser } = await supabase
       .from('profiles')
@@ -48,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: new Error('Username already taken') };
     }
 
-    const redirectUrl = `${window.location.origin}/`;
+    const redirectUrl = new URL(returnPath || "/", window.location.origin).href;
     
     // Use a generated email if none provided (Supabase requires email)
     const authEmail = email || `${username.toLowerCase().replace(/[^a-z0-9]/g, '')}@muscleforge.local`;

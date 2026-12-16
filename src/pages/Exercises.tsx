@@ -9,6 +9,11 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useWebMCP } from 'use-webmcp-tool';
+import { runWebMCPTool } from '@/lib/webmcp-telemetry';
+
+const EMPTY_TOOL_INPUT = { type: 'object', properties: {}, additionalProperties: false } as const;
+const READ_ONLY_UNTRUSTED = { readOnlyHint: true, untrustedContentHint: true } as const;
 
 interface Exercise {
   id: string;
@@ -39,6 +44,22 @@ export default function Exercises() {
   
   const { user } = useAuth();
   const { toast } = useToast();
+
+  useWebMCP({
+    name: 'list_library_exercises',
+    description: 'List the exercises currently shown in the signed-in user\'s Muscle Forge exercise library.',
+    inputSchema: EMPTY_TOOL_INPUT,
+    annotations: READ_ONLY_UNTRUSTED,
+    pending: loading,
+    execute: () => runWebMCPTool('list_library_exercises', () => {
+      if (loading) return 'The exercise library is still loading.';
+      if (!user) throw new Error('Sign in to read the exercise library.');
+      if (!exercises.length) return 'The exercise library is empty.';
+      return exercises.map((exercise) =>
+        `${exercise.id}: ${exercise.name} — ${exercise.sets} sets, ${exercise.rep_min}–${exercise.rep_max} reps, ${exercise.current_weight} lbs`
+      ).join('\n');
+    }),
+  });
 
   const fetchExercises = async () => {
     if (!user) return;

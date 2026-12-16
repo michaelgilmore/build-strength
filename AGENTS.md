@@ -9,3 +9,4 @@
 - Per-user planner settings (equipment, protein, height, program start) are one row in `training_settings`, read through `useTrainingSettings`. Why: single source for deload week and equipment limits.
 - Tests run with `bunx vitest run` (Vitest 3, pinned for Vite 5).
 - Exercise demonstration links are optional `exercises.video_url` values; validate with `src/lib/videoLink.ts` before saving or opening. Why: allow external web links without executable schemes.
+- App-hosted AI tools are declared in `src/lib/mcp/` with OAuth and caller-scoped database clients; browser-page tools use `useWebMCP` beside their owning screens. Why: external assistants must obey the same signed-in user's data permissions.
